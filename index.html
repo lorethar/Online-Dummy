@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sem Ceelen - BK&V Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Caveat:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+  <!-- Eigen kleurrijke cursor: verandert smooth van kleur bij elke klik -->
+  <div class="custom-cursor" id="customCursor"></div>
+
+  <!-- Lopende band met schilderijen, onderaan het scherm -->
+  <div class="painting-belt">
+    <div class="painting-track" id="paintingTrack"></div>
+  </div>
+
+  <!-- Modal die opent als je op een schilderij klikt -->
+  <div class="painting-modal" id="paintingModal">
+    <div class="painting-modal-backdrop" id="paintingModalBackdrop"></div>
+    <div class="painting-modal-content" id="paintingModalContent">
+      <button class="painting-modal-close" id="paintingModalClose">&times;</button>
+      <img src="" alt="" class="painting-modal-img" id="paintingModalImg" draggable="false">
+      <div class="painting-modal-info">
+        <h3 id="paintingModalTitle"></h3>
+        <p class="painting-modal-meta" id="paintingModalMeta"></p>
+        <p class="painting-modal-desc" id="paintingModalDesc"></p>
+      </div>
+    </div>
+  </div>
+
+  <header class="site-header">
+    <nav class="navbar centered">
+      <ul class="nav-links">
+        <li><a href="#" data-view="home" class="nav-link active">Home</a></li>
+        <li><a href="#" data-view="opdrachten" class="nav-link">Opdrachten</a></li>
+        <li><a href="#" data-view="over" class="nav-link">Over BK&amp;V</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main>
+
+    <!-- HOME: alleen de introductie -->
+    <section id="view-home" class="view active view-visible">
+      <div class="hero">
+        <span class="hero-label fade-in">Portfolio &mdash; BK&amp;V</span>
+        <h1 class="hero-title fade-in">
+          <span class="word word-color">Kleur.</span>
+          <span class="word word-art">Kunst.</span>
+          <span class="word word-form">Vorm.</span>
+        </h1>
+        <p class="hero-sub fade-in delay-1">
+          Hoi, ik ben <strong>Sem Ceelen</strong>. Dit is mijn persoonlijke portfolio-website,
+          oftewel mijn "online dummy" voor het vak <strong>BK&amp;V</strong>. Hier verzamel ik
+          alle opdrachten die ik tijdens mijn schooljaren maak — van schetsen en kleurstudies
+          tot afgeronde kunstwerken.
+        </p>
+        <p class="hero-sub fade-in delay-2">
+          Deze site groeit gedurende het hele schooljaar mee: telkens als ik een nieuwe opdracht
+          afrond, voeg ik die toe aan mijn portfolio hierboven bij "Opdrachten". Zo kun je precies
+          volgen hoe mijn werk en mijn manier van kijken naar kleur, kunst en vorm zich ontwikkelt.
+          Benieuwd waar het vak BK&amp;V precies over gaat? Kijk dan ook even bij "Over BK&amp;V".
+        </p>
+      </div>
+    </section>
+
+    <!-- OPDRACHTEN: grote uitleg + wallet met kaarten -->
+    <section id="view-opdrachten" class="view">
+      <div class="opdrachten-intro">
+        <h2>Mijn opdrachten</h2>
+        <p>
+          Op deze pagina verzamel ik alle opdrachten die ik maak voor het vak BK&amp;V.
+          Elke opdracht laat een ander onderdeel zien van hoe ik met kleur, kunst en vorm
+          aan de slag ga: van de eerste schetsen en ideeën tot het uiteindelijke resultaat.
+          Soms gaat een opdracht vooral over kleurtheorie, dan weer over een specifieke
+          tekentechniek, of over het analyseren en naschilderen van het werk van een bekende
+          kunstenaar.
+        </p>
+        <p>
+          Ik doe dit omdat ik door deze opdrachten leer hoe ik mijn eigen visuele taal kan
+          ontwikkelen, hoe ik kritisch naar kunst en vormgeving leer kijken, en omdat het me
+          helpt om mijn werk overzichtelijk bij te houden gedurende mijn schoolperiode. Bij elke
+          opdracht beschrijf ik kort wat de opdracht inhield, welke keuzes ik heb gemaakt en
+          waarom, en wat ik ervan heb geleerd.
+        </p>
+        <p>
+          Klik op een van de kaarten hieronder om die opdracht volledig te openen en alle
+          informatie te lezen.
+        </p>
+      </div>
+
+      <div class="deck-wrapper">
+        <div class="deck-stack" id="deckStack">
+          <!-- Mini-kaarten worden door JS gevuld; de eerste kaart bevat zelf de hint-tekst -->
+        </div>
+      </div>
+    </section>
+
+    <!-- OVER BK&V -->
+    <section id="view-over" class="view">
+      <div class="over-bkv">
+        <h2>Wat is BK&amp;V?</h2>
+        <p>
+          BK&amp;V staat voor <strong>Beeldende Kunst &amp; Vormgeving</strong>. Het is een vak
+          op mijn school waarin alles draait om <span class="hl-color">kleur</span>,
+          <span class="hl-art">kunst</span> en <span class="hl-form">vorm</span>. Het is een
+          combinatie van praktisch werken — tekenen, schilderen, vormgeven, fotograferen — en
+          theorie, zoals kunstgeschiedenis en het analyseren van bekende kunstwerken.
+        </p>
+        <p>
+          In de lessen leer ik niet alleen hoe ik zelf iets moois kan maken, maar vooral ook hoe
+          ik kritisch kan kijken: waarom werkt een bepaalde kleurcombinatie wel of niet, hoe
+          gebruikt een kunstenaar vorm en compositie om een gevoel over te brengen, en wat is het
+          verschil tussen verschillende kunststromingen en technieken. Elke opdracht heeft een
+          eigen thema of techniek, maar de rode draad is steeds hetzelfde: goed leren kijken,
+          experimenteren, en je eigen visuele stijl ontdekken.
+        </p>
+        <p>
+          Op deze website verzamel ik mijn opdrachten als een soort digitaal portfolio. Zo houd
+          ik niet alleen overzicht voor mezelf, maar kan ik ook makkelijk laten zien hoe mijn werk
+          zich door het schooljaar heen ontwikkelt — van de eerste schetsen tot het uiteindelijke
+          eindresultaat.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Backdrop achter de uitgevouwen/uitgeklapte kaarten -->
+  <div class="fan-backdrop" id="fanBackdrop"></div>
+
+  <!-- Sluitknop voor zowel de open stapel als een uitgeklapte kaart -->
+  <button class="deck-close" id="deckClose">&times;</button>
+
+  <footer class="site-footer">
+    <p>&copy; 2026 Sem Ceelen — BK&amp;V Portfolio</p>
+  </footer>
+
+  <script src="js/script.js"></script>
+</body>
+</html>

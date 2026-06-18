@@ -1,0 +1,713 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  cursor: none !important; /* overal de eigen kleurrijke cursor i.p.v. de systeemcursor */
+}
+
+:root {
+  --color-color: #c1442d;   /* terracotta rood - "Kleur" */
+  --color-art: #2a6f6f;     /* diep teal - "Kunst" */
+  --color-form: #c98a1f;    /* okergeel - "Vorm" */
+  --dark: #221f1a;
+  --paper: #f3ece1;
+  --paper-deep: #e9dfcd;
+  --ink: #2c2620;
+  --serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --brush: 'Caveat', 'Segoe Script', cursive;
+  --sans: 'Inter', 'Segoe UI', Arial, sans-serif;
+
+  /* Canvas-doek textuur: kruisweefsel + korrel, herbruikbaar op elk "papieren" vlak */
+  --canvas-texture:
+    repeating-linear-gradient(90deg, rgba(0,0,0,0.035) 0px, rgba(0,0,0,0.035) 1px, transparent 1px, transparent 3px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,0.035) 0px, rgba(0,0,0,0.035) 1px, transparent 1px, transparent 3px),
+    radial-gradient(circle at 15% 20%, rgba(193, 68, 45, 0.05), transparent 40%),
+    radial-gradient(circle at 85% 75%, rgba(42, 111, 111, 0.06), transparent 40%),
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/></svg>");
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+html, body {
+  height: 100%;
+}
+
+body {
+  font-family: var(--sans);
+  color: var(--ink);
+  line-height: 1.7;
+  overflow-x: hidden;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--paper);
+  background-image: var(--canvas-texture);
+  cursor: none;
+}
+
+/* ---------- Eigen kleurrijke cursor ---------- */
+.custom-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #e63946; /* startkleur: rood */
+  border: 2px solid #fffaf0;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-50%, -50%);
+  transition: background-color 0.4s ease, transform 0.15s ease;
+  will-change: transform, background-color;
+}
+
+.custom-cursor.clicking {
+  transform: translate(-50%, -50%) scale(0.75);
+}
+
+main {
+  flex: 1 0 auto;
+  padding-bottom: 130px; /* ruimte voor de lopende band onderaan */
+}
+
+/* ---------- Lopende band met schilderijen (onderaan) ---------- */
+.painting-belt {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 110px;
+  background: var(--dark);
+  border-top: 3px solid var(--color-form);
+  box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+  z-index: 40;
+}
+
+.painting-track {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  height: 100%;
+  width: max-content;
+  padding: 0 1.2rem;
+  animation: beltScroll 110s linear infinite;
+}
+
+.painting-belt:hover .painting-track {
+  animation-play-state: paused;
+}
+
+@keyframes beltScroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+.belt-painting {
+  flex: 0 0 auto;
+  width: 130px;
+  height: 80px;
+  border-radius: 4px;
+  border: 4px solid #fffaf0;
+  outline: 1px solid #c9a36a;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.belt-painting img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.belt-painting:hover {
+  transform: translateY(-6px) scale(1.05);
+  box-shadow: 0 14px 26px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Painting modal ---------- */
+.painting-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.painting-modal.open {
+  visibility: visible;
+  opacity: 1;
+}
+
+.painting-modal-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 16, 10, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+.painting-modal-content {
+  position: relative;
+  background-color: var(--paper);
+  background-image: var(--canvas-texture);
+  border-radius: 4px;
+  padding: 2rem;
+  max-width: 90vw;
+  width: 640px;
+  max-height: 85vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  box-shadow: 0 30px 70px rgba(0, 0, 0, 0.5);
+  border: 10px solid #fffaf0;
+  outline: 2px solid #c9a36a;
+  transform: scale(0.4) translateY(80px);
+  transition: transform 0.4s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+
+.painting-modal.open .painting-modal-content {
+  transform: scale(1) translateY(0);
+}
+
+.painting-modal-img {
+  width: 100%;
+  max-height: 50vh;
+  object-fit: contain;
+  margin-bottom: 1.2rem;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.painting-modal-info h3 {
+  font-family: var(--brush);
+  font-size: 2.4rem;
+  font-weight: 700;
+  color: var(--dark);
+  margin-bottom: 0.1rem;
+  transform: rotate(-1deg);
+}
+
+.painting-modal-meta {
+  color: var(--color-art);
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.9rem;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+}
+
+.painting-modal-desc {
+  font-family: var(--brush);
+  color: #4a4338;
+  font-size: 1.3rem;
+  line-height: 1.4;
+}
+
+.painting-modal-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  width: 36px;
+  height: 36px;
+  border: none;
+  border-radius: 50%;
+  background: var(--dark);
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.painting-modal-close:hover {
+  background: var(--color-color);
+  transform: rotate(90deg);
+}
+
+/* ---------- Header / navbar ---------- */
+.site-header {
+  background-color: var(--dark);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+  border-bottom: 3px solid var(--color-form);
+}
+
+.navbar.centered {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 1.1rem 1.5rem;
+}
+
+.nav-links {
+  list-style: none;
+  display: flex;
+  gap: 3rem;
+}
+
+.nav-links a {
+  color: #f3ece1;
+  text-decoration: none;
+  position: relative;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.85rem;
+  transition: color 0.2s;
+}
+
+.nav-links a::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -6px;
+  width: 0;
+  height: 2px;
+  background: var(--color-form);
+  transition: width 0.25s ease;
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+  color: var(--color-form);
+}
+
+.nav-links a:hover::after,
+.nav-links a.active::after {
+  width: 100%;
+}
+
+/* ---------- Views ----------
+   Bewust GEEN animation/transform/filter hier: zodra zo'n eigenschap actief
+   is (ook maar even, of "forwards" vasthoudt) wordt dit element een nieuw
+   containing block / stacking context voor position:fixed kinderen, zoals
+   onze opdracht-kaarten — daardoor zou de blur-backdrop er weer overheen
+   kunnen vallen. Een simpele transition (alleen actief tijdens het wisselen
+   zelf) is hier veilig. */
+.view {
+  display: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+.view.active {
+  display: block;
+}
+
+.view.active.view-visible {
+  opacity: 1;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 7rem 1.5rem 5rem;
+  text-align: center;
+}
+
+.hero-label {
+  display: inline-block;
+  font-size: 1rem;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--color-art);
+  font-weight: 600;
+  margin-bottom: 1.5rem;
+}
+
+.hero-title {
+  font-family: var(--brush);
+  font-weight: 700;
+  font-size: 6.2rem;
+  line-height: 1;
+  margin-bottom: 1.6rem;
+  display: flex;
+  gap: 0.9rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.word {
+  display: inline-block;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, 0.06), 4px 5px 10px rgba(0, 0, 0, 0.1);
+}
+
+.word-color { color: var(--color-color); transform: rotate(-3deg); }
+.word-art { color: var(--color-art); transform: rotate(2deg); }
+.word-form { color: var(--color-form); transform: rotate(-1.5deg); }
+
+.hero-sub {
+  font-family: var(--brush);
+  font-size: 1.7rem;
+  line-height: 1.4;
+  max-width: 750px;
+  margin: 0 auto 0.6rem;
+  color: #4a4338;
+}
+
+/* ---------- Fade-in animaties ---------- */
+.fade-in {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: fadeInUp 0.8s ease forwards;
+}
+
+.delay-1 { animation-delay: 0.2s; }
+.delay-2 { animation-delay: 0.4s; }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- Over BK&V ---------- */
+.over-bkv {
+  max-width: 750px;
+  margin: 5rem auto;
+  padding: 0 1.5rem;
+  text-align: center;
+}
+
+.over-bkv h2,
+.opdrachten-intro h2 {
+  font-family: var(--brush);
+  font-weight: 700;
+  font-size: 3.2rem;
+  margin-bottom: 0.6rem;
+  color: var(--dark);
+}
+
+.over-bkv p {
+  font-family: var(--brush);
+  font-size: 1.5rem;
+  line-height: 1.45;
+  color: #4a4338;
+  margin-bottom: 1rem;
+}
+
+.hl-color { color: var(--color-color); font-weight: 600; }
+.hl-art { color: var(--color-art); font-weight: 600; }
+.hl-form { color: var(--color-form); font-weight: 600; }
+
+/* ---------- Opdrachten intro tekst ---------- */
+.opdrachten-intro {
+  max-width: 760px;
+  margin: 4rem auto 2rem;
+  padding: 0 1.5rem;
+}
+
+.opdrachten-intro p {
+  font-family: var(--brush);
+  font-size: 1.5rem;
+  line-height: 1.45;
+  margin-bottom: 0.6rem;
+  color: #4a4338;
+}
+
+/* ---------- Deck (gesloten stapeltje) ---------- */
+.deck-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 2rem auto 5rem;
+}
+
+.deck-stack {
+  position: relative;
+  width: 320px;
+  height: 210px;
+  cursor: pointer;
+}
+
+/* De kaart is altijd dezelfde: gesloten gestapeld, opengelegd naast elkaar,
+   of uitgeklapt tot een groot infopaneel — geen aparte witte kaarten meer. */
+.deck-card-mini {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 1.2rem;
+  border-radius: 6px;
+  border: 4px solid rgba(255, 250, 240, 0.5);
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  overflow: hidden;
+  transform:
+    translate(calc(var(--i) * 22px), calc(var(--i) * 14px))
+    rotate(calc(var(--i) * 5deg - 8deg));
+  transition: transform 0.4s cubic-bezier(0.34, 1.2, 0.64, 1), box-shadow 0.4s ease;
+}
+
+.deck-stack:hover .deck-card-mini:not(.mini-fixed) {
+  transform:
+    translate(calc(var(--i) * 34px), calc(var(--i) * 26px))
+    rotate(calc(var(--i) * 6deg - 9deg));
+  box-shadow: 0 18px 34px rgba(0, 0, 0, 0.38);
+}
+
+/* Zodra een kaart "los" is van de stapel (open of uitgeklapt) sturen we
+   positie/grootte/flip volledig via JS aan met fixed positioning.
+   right/bottom expliciet op auto, anders blijft de inset:0 van hierboven
+   conflicteren met de top/left/width/height die JS instelt. */
+.deck-card-mini.mini-fixed {
+  position: fixed;
+  /* vaste volgorde op opdrachtnummer, alleen zodra de kaart los van de
+     stapel is — in de gesloten stand blijft de natuurlijke fan-volgorde */
+  z-index: calc(9000 + var(--i));
+  pointer-events: auto;
+  inset: auto;
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  transform: none;
+  transition:
+    top 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    left 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    width 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    height 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.55s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.4s ease;
+}
+
+.deck-card-mini.mini-hidden {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.deck-card-mini.mini-expanded {
+  align-items: stretch;
+  justify-content: flex-start;
+  overflow-y: auto;
+  cursor: default;
+  padding: 0;
+}
+
+.mini-title {
+  font-family: var(--serif);
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.15rem;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+}
+
+.mini-expanded .mini-title { display: none; }
+.mini-fixed .mini-hint { display: none; }
+
+.mini-hint {
+  display: block;
+  font-family: var(--brush);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 1.05rem;
+  margin-top: 0.3rem;
+}
+
+.mini-body {
+  display: none;
+}
+
+.mini-expanded .mini-body {
+  display: block;
+  padding: 2.4rem;
+}
+
+/* ---------- Backdrop achter open/uitgeklapte kaarten ---------- */
+.fan-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(20, 16, 10, 0.55);
+  backdrop-filter: blur(6px);
+  z-index: 150;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.5s ease, visibility 0.5s ease;
+}
+
+.fan-backdrop.open {
+  opacity: 1;
+  visibility: visible;
+}
+
+.deck-close {
+  position: fixed;
+  top: 1.5rem;
+  right: 1.5rem;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--dark);
+  color: #fff;
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 9100;
+  opacity: 0;
+  transform: scale(0.7);
+  transition: background 0.2s, transform 0.3s ease, opacity 0.3s ease;
+  pointer-events: none;
+}
+
+.deck-close.show {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.deck-close:hover {
+  background: var(--color-color);
+  transform: scale(1.08) rotate(90deg);
+}
+
+/* ---------- Inhoud van een uitgeklapte kaart ---------- */
+.expand-title {
+  font-family: var(--brush);
+  font-weight: 700;
+  font-size: 3rem;
+  color: #fff;
+  text-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  margin-bottom: 1rem;
+  transform: rotate(-1deg);
+}
+
+.expand-hero {
+  margin-bottom: 1.8rem;
+}
+
+.expand-hero img {
+  width: 100%;
+  max-height: 380px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 6px solid #fffaf0;
+  outline: 1px solid #c9a36a;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+  display: block;
+}
+
+.expand-hero figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-style: italic;
+  text-align: center;
+}
+
+.expand-sections p {
+  font-family: var(--brush);
+  font-size: 1.45rem;
+  line-height: 1.45;
+  color: #fdf8ee;
+  white-space: pre-line;
+}
+
+.expand-sections h4 {
+  font-family: var(--brush);
+  font-weight: 700;
+  font-size: 2rem;
+  color: var(--color-form);
+  margin: 1.6rem 0 0.3rem;
+  transform: rotate(-0.8deg);
+}
+
+.expand-sections h4:first-child {
+  margin-top: 0;
+}
+
+/* Collage: kleine, verspreide foto's tussen de tekst, met variatie in grootte/rotatie */
+.expand-collage {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  align-items: flex-end;
+  margin: 1rem 0 1.6rem;
+}
+
+.expand-collage figure {
+  margin: 0;
+}
+
+.expand-collage img {
+  display: block;
+  border: 6px solid #fffaf0;
+  outline: 1px solid #c9a36a;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.3);
+  border-radius: 2px;
+}
+
+.expand-collage figcaption {
+  margin-top: 0.4rem;
+  font-size: 0.78rem;
+  color: rgba(255, 255, 255, 0.7);
+  font-style: italic;
+  text-align: center;
+}
+
+.collage-lg { transform: rotate(-2deg); }
+.collage-lg img { width: 230px; height: auto; }
+
+.collage-md { transform: rotate(3deg); margin-top: 1.5rem; }
+.collage-md img { width: 160px; height: auto; }
+
+.collage-sm { transform: rotate(-4deg); margin-top: 2.2rem; }
+.collage-sm img { width: 110px; height: auto; }
+
+.typed-cursor {
+  display: inline-block;
+  width: 2px;
+  background: #fdf8ee;
+  margin-left: 2px;
+  animation: blink 0.8s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+  text-align: center;
+  padding: 1.3rem;
+  background-color: var(--dark);
+  color: #cfc6b5;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+  margin-bottom: 110px; /* boven de lopende band */
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 600px) {
+  .hero-title { font-size: 2.6rem; }
+  .hero-sub { font-size: 1.1rem; }
+  .nav-links { gap: 1.4rem; }
+  .nav-links a { font-size: 0.75rem; }
+  .painting-belt { height: 80px; }
+  .belt-painting { width: 96px; height: 58px; }
+  main { padding-bottom: 100px; }
+  .site-footer { margin-bottom: 80px; }
+}
